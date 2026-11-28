@@ -10,4 +10,9 @@
     <string name="action_paste_lyrics">Paste Lyrics</string>
     <string name="action_download_lrc">Download .LRC</string>
     <string name="action_stamp_line">STAMP LINE</string>
+    <string name="karaoke_short_label">Karaoke</string>
+    <string name="karaoke_mode_title">Karaoke Mode</string>
+    <string name="karaoke_mode_subtitle">Center vocals attenuated in real time</string>
+    <string name="cd_toggle_karaoke_mode">Toggle Karaoke Mode</string>
+    <string name="cd_karaoke_stage_view">Toggle Karaoke Stage View</string>
 </resources>

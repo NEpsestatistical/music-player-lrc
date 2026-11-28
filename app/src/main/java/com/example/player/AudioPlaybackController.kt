@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.pow
 
 data class PlaybackState(
     val currentTrack: AudioTrack? = null,
@@ -34,6 +35,9 @@ data class PlaybackState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val playbackSpeed: Float = 1.0f,
+    val isKaraokeMode: Boolean = false,
+    val vocalReductionStrength: Float = VocalReducerAudioProcessor.DEFAULT_STRENGTH,
+    val pitchSemitones: Int = 0,
     val playbackError: String? = null,
 )
 
@@ -46,6 +50,7 @@ class AudioPlaybackController(
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
+    private val vocalReducerProcessor = VocalReducerAudioProcessor()
     private val waveformAnalyzer = WaveformBufferAnalyzer()
     val waveformState: StateFlow<WaveformSnapshot> = waveformAnalyzer.state
 
@@ -112,7 +117,12 @@ class AudioPlaybackController(
                 enableAudioOutputPlaybackParameters: Boolean,
             ): AudioSink {
                 return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(TeeAudioProcessor(waveformAnalyzer)))
+                    .setAudioProcessors(
+                        arrayOf(
+                            vocalReducerProcessor,
+                            TeeAudioProcessor(waveformAnalyzer),
+                        )
+                    )
                     .build()
             }
         }
@@ -138,7 +148,10 @@ class AudioPlaybackController(
         val startIndex = currentQueue.indexOfFirst { it.contentUri == track.contentUri }.coerceAtLeast(0)
 
         exo.setMediaItems(mediaItems, startIndex, 0L)
-        exo.playbackParameters = PlaybackParameters(_state.value.playbackSpeed)
+        exo.playbackParameters = PlaybackParameters(
+            _state.value.playbackSpeed,
+            semitonesToPitch(_state.value.pitchSemitones),
+        )
         exo.prepare()
         exo.play()
 
@@ -207,7 +220,10 @@ class AudioPlaybackController(
     fun setPlaybackSpeed(speed: Float) {
         val clamped = speed.coerceIn(0.5f, 1.5f)
         val exo = player
-        exo?.playbackParameters = PlaybackParameters(clamped)
+        exo?.playbackParameters = PlaybackParameters(
+            clamped,
+            semitonesToPitch(_state.value.pitchSemitones),
+        )
         _state.update { it.copy(playbackSpeed = clamped) }
         val pos = exo?.currentPosition?.coerceAtLeast(0L) ?: syncEngine.currentPositionMs()
         val dur = exo?.duration?.takeIf { it > 0L } ?: _state.value.durationMs
@@ -218,6 +234,34 @@ class AudioPlaybackController(
             playbackSpeed = clamped,
             forceSnap = true,
         )
+    }
+
+    fun setKaraokeMode(enabled: Boolean) {
+        vocalReducerProcessor.setKaraokeEnabled(enabled)
+        _state.update { it.copy(isKaraokeMode = enabled) }
+    }
+
+    fun toggleKaraokeMode() {
+        setKaraokeMode(!_state.value.isKaraokeMode)
+    }
+
+    fun setVocalReductionStrength(strength: Float) {
+        val clamped = strength.coerceIn(0f, 1f)
+        vocalReducerProcessor.setReductionStrength(clamped)
+        _state.update { it.copy(vocalReductionStrength = clamped) }
+    }
+
+    fun setPitchSemitones(semitones: Int) {
+        val clamped = semitones.coerceIn(-6, 6)
+        player?.playbackParameters = PlaybackParameters(
+            _state.value.playbackSpeed,
+            semitonesToPitch(clamped),
+        )
+        _state.update { it.copy(pitchSemitones = clamped) }
+    }
+
+    private fun semitonesToPitch(semitones: Int): Float {
+        return 2.0.pow(semitones / 12.0).toFloat()
     }
 
     fun skipNext() {

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -73,6 +75,9 @@ import com.example.lrc.LrcCodec
 import com.example.model.AudioTrack
 import com.example.model.LrcLine
 import com.example.ui.StudioUiState
+import com.example.ui.components.KaraokeConsoleCard
+import com.example.ui.components.KaraokeStageView
+import com.example.ui.components.KaraokeTogglePill
 import com.example.ui.components.TrackArtwork
 import com.example.ui.theme.CharcoalSurface
 import com.example.ui.theme.DeepAmberContainer
@@ -98,6 +103,10 @@ fun PlayerLyricsScreen(
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
     onSetSpeed: (Float) -> Unit,
+    onToggleKaraokeMode: () -> Unit,
+    onVocalReductionChange: (Float) -> Unit,
+    onPitchChange: (Int) -> Unit,
+    onToggleKaraokeStage: () -> Unit,
     onOpenLyricsSearch: () -> Unit,
     onOpenGoogleSearch: () -> Unit,
     onOpenPasteLyrics: () -> Unit,
@@ -107,6 +116,10 @@ fun PlayerLyricsScreen(
     modifier: Modifier = Modifier,
 ) {
     val track = uiState.playback.currentTrack
+
+    BackHandler(enabled = uiState.playback.isKaraokeMode && uiState.isKaraokeStageExpanded) {
+        onToggleKaraokeStage()
+    }
 
     Box(
         modifier = modifier
@@ -125,6 +138,24 @@ fun PlayerLyricsScreen(
             return@Box
         }
 
+        if (uiState.playback.isKaraokeMode && uiState.isKaraokeStageExpanded) {
+            KaraokeStageView(
+                track = track,
+                uiState = uiState,
+                onTogglePlayPause = onTogglePlayPause,
+                onSeekTo = onSeekTo,
+                onSeekRelative = onSeekRelative,
+                onVocalReductionChange = onVocalReductionChange,
+                onPitchChange = onPitchChange,
+                onExitStage = onToggleKaraokeStage,
+                onDisableKaraoke = onToggleKaraokeMode,
+                onOpenSearchLyrics = onOpenLyricsSearch,
+                onOpenPasteLyrics = onOpenPasteLyrics,
+                modifier = Modifier.fillMaxSize(),
+            )
+            return@Box
+        }
+
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isWide = maxWidth >= 720.dp
             if (isWide) {
@@ -138,7 +169,7 @@ fun PlayerLyricsScreen(
                         modifier = Modifier
                             .weight(0.45f)
                             .fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         PlayerDeckCard(
                             track = track,
@@ -150,7 +181,19 @@ fun PlayerLyricsScreen(
                             onSkipPrevious = onSkipPrevious,
                             onSkipNext = onSkipNext,
                             onSetSpeed = onSetSpeed,
+                            onToggleKaraokeMode = onToggleKaraokeMode,
                         )
+                        AnimatedVisibility(visible = uiState.playback.isKaraokeMode) {
+                            KaraokeConsoleCard(
+                                vocalReductionStrength = uiState.playback.vocalReductionStrength,
+                                pitchSemitones = uiState.playback.pitchSemitones,
+                                isStageExpanded = uiState.isKaraokeStageExpanded,
+                                onVocalReductionChange = onVocalReductionChange,
+                                onPitchChange = onPitchChange,
+                                onToggleStage = onToggleKaraokeStage,
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
                         PlayerActionStrip(
                             hasLyrics = uiState.hasAnyLyrics,
                             onSearchLyrics = onOpenLyricsSearch,
@@ -190,7 +233,18 @@ fun PlayerLyricsScreen(
                         onSkipPrevious = onSkipPrevious,
                         onSkipNext = onSkipNext,
                         onSetSpeed = onSetSpeed,
+                        onToggleKaraokeMode = onToggleKaraokeMode,
                     )
+                    AnimatedVisibility(visible = uiState.playback.isKaraokeMode) {
+                        KaraokeConsoleCard(
+                            vocalReductionStrength = uiState.playback.vocalReductionStrength,
+                            pitchSemitones = uiState.playback.pitchSemitones,
+                            isStageExpanded = uiState.isKaraokeStageExpanded,
+                            onVocalReductionChange = onVocalReductionChange,
+                            onPitchChange = onPitchChange,
+                            onToggleStage = onToggleKaraokeStage,
+                        )
+                    }
                     PlayerActionStrip(
                         hasLyrics = uiState.hasAnyLyrics,
                         onSearchLyrics = onOpenLyricsSearch,
@@ -228,6 +282,7 @@ private fun PlayerDeckCard(
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
     onSetSpeed: (Float) -> Unit,
+    onToggleKaraokeMode: () -> Unit,
 ) {
     val durationMs = uiState.playback.durationMs.coerceAtLeast(1L)
     val positionMs = uiState.playback.positionMs.coerceIn(0L, durationMs)
@@ -281,10 +336,19 @@ private fun PlayerDeckCard(
                         )
                         SyncStatusBadge(track.syncStatus)
                     }
-                    SpeedPillButton(
-                        speed = uiState.playback.playbackSpeed,
-                        onSetSpeed = onSetSpeed,
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        KaraokeTogglePill(
+                            isKaraokeMode = uiState.playback.isKaraokeMode,
+                            onToggle = onToggleKaraokeMode,
+                        )
+                        SpeedPillButton(
+                            speed = uiState.playback.playbackSpeed,
+                            onSetSpeed = onSetSpeed,
+                        )
+                    }
                 }
             } else {
                 Column(
@@ -320,6 +384,10 @@ private fun PlayerDeckCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SyncStatusBadge(track.syncStatus)
+                        KaraokeTogglePill(
+                            isKaraokeMode = uiState.playback.isKaraokeMode,
+                            onToggle = onToggleKaraokeMode,
+                        )
                         SpeedPillButton(
                             speed = uiState.playback.playbackSpeed,
                             onSetSpeed = onSetSpeed,

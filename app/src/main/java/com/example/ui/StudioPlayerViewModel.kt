@@ -72,6 +72,7 @@ data class StudioUiState(
     val isAutoFetchingLyrics: Boolean = false,
     val savedInternalLrcFiles: List<SavedLrcFile> = emptyList(),
     val waveform: WaveformSnapshot = WaveformSnapshot(),
+    val isKaraokeStageExpanded: Boolean = false,
 ) {
     val filteredTracks: List<AudioTrack>
         get() {
@@ -247,6 +248,22 @@ class StudioPlayerViewModel(application: Application) : AndroidViewModel(applica
     fun seekRelative(deltaMs: Long) = playbackController.seekRelative(deltaMs)
 
     fun setPlaybackSpeed(speed: Float) = playbackController.setPlaybackSpeed(speed)
+
+    fun toggleKaraokeMode() {
+        val nextEnabled = !playbackController.state.value.isKaraokeMode
+        playbackController.setKaraokeMode(nextEnabled)
+        if (!nextEnabled) {
+            internalState.update { it.copy(isKaraokeStageExpanded = false) }
+        }
+    }
+
+    fun setVocalReductionStrength(strength: Float) = playbackController.setVocalReductionStrength(strength)
+
+    fun setPitchSemitones(semitones: Int) = playbackController.setPitchSemitones(semitones)
+
+    fun toggleKaraokeStage() {
+        internalState.update { it.copy(isKaraokeStageExpanded = !it.isKaraokeStageExpanded) }
+    }
 
     fun skipNext() = playbackController.skipNext()
 

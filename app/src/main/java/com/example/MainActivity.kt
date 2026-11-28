@@ -334,6 +334,10 @@ private fun LyricSyncApp(viewModel: StudioPlayerViewModel) {
                             onSkipPrevious = viewModel::skipPrevious,
                             onSkipNext = viewModel::skipNext,
                             onSetSpeed = viewModel::setPlaybackSpeed,
+                            onToggleKaraokeMode = viewModel::toggleKaraokeMode,
+                            onVocalReductionChange = viewModel::setVocalReductionStrength,
+                            onPitchChange = viewModel::setPitchSemitones,
+                            onToggleKaraokeStage = viewModel::toggleKaraokeStage,
                             onOpenLyricsSearch = {
                                 viewModel.prepareSearchForActiveTrack()
                                 showSearchSheet = true
