@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">LyricSync Studio</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_player">Player</string>
+    <string name="nav_sync_studio">Sync Studio</string>
+    <string name="action_scan_music">Scan Device Music</string>
+    <string name="action_pick_audio">Pick Audio File</string>
+    <string name="action_search_lyrics">Search Lyrics</string>
+    <string name="action_search_google">Search Google</string>
+    <string name="action_paste_lyrics">Paste Lyrics</string>
+    <string name="action_download_lrc">Download .LRC</string>
+    <string name="action_stamp_line">STAMP LINE</string>
+</resources>
